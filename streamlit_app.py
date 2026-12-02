@@ -3,11 +3,9 @@ import time
 from collections import Counter
 from datetime import datetime
 
-
 import boto3
 import streamlit as st
 from botocore.exceptions import BotoCoreError, ClientError
-
 
 # Estimated price per request in USD (S3 Standard, eu-west-1: $0.005 per 1,000 PUT and LIST requests)
 PRICES = {
@@ -17,29 +15,18 @@ PRICES = {
    "delete_object": 0,
 }
 
-
 # What the app did behind the scenes while drawing the page
 under_the_hood = []
 
-
-
-
 def add_under_the_hood(timestamp, service, event, comment):
    under_the_hood.append({"Time": timestamp, "Service": service, "Event": event, "Comment": comment})
-
-
-
 
 def display_under_the_hood():
    with st.expander("Under the hood"):
        st.dataframe(under_the_hood, hide_index=True)
 
-
-
-
 st.set_page_config(page_title="My S3 buckets", page_icon="🪣")
 st.title("🪣 My S3 buckets")
-
 
 # Stop with an error if an environment variable is missing
 required = ["APP_USERNAME", "APP_PASSWORD", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_DEFAULT_REGION"]
@@ -48,13 +35,11 @@ if missing:
    st.error(f"Missing environment variables: {', '.join(missing)}")
    st.stop()
 
-
 # Log in with the username and password from the environment variables
 username = st.text_input("Username")
 password = st.text_input("Password", type="password")
 if username != os.environ["APP_USERNAME"] or password != os.environ["APP_PASSWORD"]:
    st.stop()
-
 
 # boto3 reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_DEFAULT_REGION from the environment
 try:
@@ -71,14 +56,11 @@ except (ClientError, BotoCoreError) as e:
    st.error(f"Could not list the buckets: {e}")
    st.stop()
 
-
 buckets = response["Buckets"]
 st.metric("Buckets", len(buckets))
 
-
 st.subheader("Buckets created per day")
 st.bar_chart(Counter(bucket["CreationDate"].date() for bucket in buckets))
-
 
 # 1. Pick a bucket
 if not buckets:
@@ -86,9 +68,7 @@ if not buckets:
    display_under_the_hood()
    st.stop()
 
-
 bucket_name = st.selectbox("Bucket", [bucket["Name"] for bucket in buckets])
-
 
 # 2. Upload a file
 uploaded_file = st.file_uploader("Choose a file")
@@ -110,7 +90,6 @@ if uploaded_file is not None and st.button("Upload"):
    except (ClientError, BotoCoreError) as e:
        st.error(f"Could not upload the file: {e}")
 
-
 # 3. List the files in the selected bucket
 st.subheader(f"Files in {bucket_name}")
 table_area = st.container()  # the table is filled in below, after the delete step
@@ -130,7 +109,6 @@ try:
 except (ClientError, BotoCoreError) as e:
    st.error(f"Could not list the files: {e}")
 
-
 # Bonus: delete a file
 if files:
    st.subheader("Delete a file")
@@ -149,7 +127,6 @@ if files:
            st.success(f"Deleted {file_to_delete} from {bucket_name}")
        except (ClientError, BotoCoreError) as e:
            st.error(f"Could not delete the file: {e}")
-
 
 # Fill the table placeholder, now that the file list is final
 if listed:
